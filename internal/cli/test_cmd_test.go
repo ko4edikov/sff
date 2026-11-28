@@ -1,10 +1,12 @@
 package cli
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/ko4edikov/sff/pkg/sfapi"
@@ -87,5 +89,42 @@ func TestChangedTestRequest(t *testing.T) {
 	}
 	if _, err := changedTestRequest(dir, "HEAD~1"); err == nil {
 		t.Fatal("init commit has no test classes; want error")
+	}
+}
+
+func TestTestRunRow(t *testing.T) {
+	r := sfapi.ApexTestRunSummary{
+		JobID: "707A", Status: "Completed", User: "Ann", TestTimeMs: 37000,
+		ClassesEnqueued: 3, ClassesCompleted: 3, MethodsEnqueued: 17, MethodsCompleted: 17, MethodsFailed: 2,
+	}
+	row := testRunRow(r)
+	for _, want := range []string{"707A", "Completed", "37s", "Ann", "3/3", "17/17 (2)"} {
+		if !strings.Contains(row, want) {
+			t.Errorf("row %q lacks %q", row, want)
+		}
+	}
+	if row := testRunRow(sfapi.ApexTestRunSummary{JobID: "707B"}); !strings.Contains(row, " - ") {
+		t.Errorf("zero times should render as '-': %q", row)
+	}
+}
+
+func TestTestListFlagsFetchBadWhen(t *testing.T) {
+	f := testListFlags{since: "nonsense"}
+	if _, err := f.fetch(context.Background(), nil, ""); err == nil || !strings.Contains(err.Error(), "--since") {
+		t.Fatalf("want --since error, got %v", err)
+	}
+}
+
+func TestTestAsyncFlagValidation(t *testing.T) {
+	for _, args := range [][]string{
+		{"-n", "X", "--async", "-c"},
+		{"-n", "X", "--async", "--concise"},
+	} {
+		cmd := newTestCmd()
+		cmd.SetArgs(args)
+		cmd.SilenceUsage, cmd.SilenceErrors = true, true
+		if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "--async") {
+			t.Errorf("%v: want --async error, got %v", args, err)
+		}
 	}
 }

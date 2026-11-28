@@ -391,6 +391,10 @@ sff test -n MyTest -c --detailed-coverage           # + per-test-method coverage
 sff test -n MyTest --concise                        # failures + summary only
 sff test -n MyTest --json
 sff test report 707G500001dI7V4 -c                  # re-show a past run by Test Run Id (like sf apex get test)
+sff test -l RunLocalTests --async                   # queue, print the Test Run Id, exit
+sff test -l RunLocalTests --async -w 30 -c          # wait up to 30 min here; on timeout the Id is printed
+sff test list --mine --since 1d                     # recent test runs
+sff test report                                     # pick a recent run interactively
 sff test -n 'Account*Test' --dry-run                # * wildcards in class names; --dry-run lists the matches
 ```
 
@@ -403,6 +407,9 @@ coverage table; `--concise` keeps only failing tests and the summary.
 `sff test report <test-run-id>` (or `-i`) prints the same report for an earlier run, with
 the same `-c`, `--detailed-coverage`, `--concise` and `--json` flags. Coverage comes from the
 org's current coverage data, which later runs overwrite, so it may differ from that run's.
+Without an Id in a terminal it shows a picker of recent runs (`sff test list` filters:
+`-n`, `--status`, `--since`, `--until`, `--mine`). `--async` only queues the run and prints its Id;
+add `-w N` to wait up to N minutes instead.
 
 ## Manifests from git (`sff manifest`)
 

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 
 	"github.com/ko4edikov/sff/pkg/auth"
 	"github.com/ko4edikov/sff/pkg/gitchange"
@@ -24,7 +25,7 @@ func newTestCmd() *cobra.Command {
 	var classNames []string
 	var commit string
 	var testLevel, apiVersion string
-	var coverage, detailed, concise, asJSON, dryRun, changed bool
+	var coverage, detailed, concise, asJSON, dryRun, changed, async bool
 	var wait int
 	cmd := &cobra.Command{
 		Use:   "test",
@@ -36,7 +37,11 @@ func newTestCmd() *cobra.Command {
 			"Add -c/--code-coverage to list line coverage of every class and trigger the\n" +
 			"tests exercised (with uncovered lines), plus the org-wide percentage;\n" +
 			"--detailed-coverage adds per-test-method coverage per class, --concise limits the\n" +
-			"final report to failures and the summary. Exits 1 if any test fails.\n\n" +
+			"final report to failures and the summary. Exits 1 if any test fails.\n" +
+			"With --async the run is only queued: the Test Run Id is printed and sff exits;\n" +
+			"fetch the results later with `sff test report <id>` (or pick from `sff test report`).\n" +
+			"--async -w N instead waits up to N minutes here and prints the report; if that\n" +
+			"time runs out the Id is printed so you can fetch the results later.\n\n" +
 			"Use --changed to run the test classes (@IsTest) added or modified in the git\n" +
 			"working tree vs HEAD (staged, unstaged, untracked), like sff deploy --changed, or\n" +
 			"--commit <sha> for the test classes one commit added or modified.",
@@ -49,7 +54,9 @@ func newTestCmd() *cobra.Command {
   sff test -l RunLocalTests --code-coverage
   sff test -n MyTest -c --detailed-coverage
   sff test -n MyTest --concise
-  sff test -n MyTest -c --json`,
+  sff test -n MyTest -c --json
+  sff test -l RunLocalTests --async        # queue, print the Id, return at once
+  sff test -l RunLocalTests --async -w 30  # wait up to 30 min, then print the Id`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var req sfapi.ApexTestRequest
@@ -68,7 +75,12 @@ func newTestCmd() *cobra.Command {
 			if wait < 0 {
 				return fmt.Errorf("--wait must be zero or positive (minutes)")
 			}
-			return runTests(cmd.Context(), req, apiVersion, testReport{Coverage: coverage, Detailed: detailed, Concise: concise}, asJSON, dryRun, time.Duration(wait)*time.Minute)
+			// --async alone queues and exits; with -w it waits up to that long (like sf).
+			if async && wait == 0 && (coverage || concise) {
+				return fmt.Errorf("--async without -w only queues the run; -c and --concise apply to `sff test report <id>` (or add -w to wait here)")
+			}
+			async = async && wait == 0
+			return runTests(cmd.Context(), req, apiVersion, testReport{Coverage: coverage, Detailed: detailed, Concise: concise}, asJSON, dryRun, async, time.Duration(wait)*time.Minute)
 		},
 	}
 	cmd.Flags().StringArrayVarP(&classNames, "class-names", "n", nil, "test class, or Class.method (repeatable, comma-separated allowed)")
@@ -79,10 +91,12 @@ func newTestCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&asJSON, "json", false, "print the result as JSON")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "resolve the tests to run (expanding * wildcards) and print them without running")
 	cmd.Flags().BoolVar(&changed, "changed", false, "run the test classes changed in the git working tree vs HEAD (staged, unstaged, untracked)")
+	cmd.Flags().BoolVar(&async, "async", false, "queue the run, print its Test Run Id and exit without waiting (see `sff test report <id>`); with -w, wait up to that many minutes instead")
 	cmd.Flags().IntVarP(&wait, "wait", "w", 0, "minutes to wait for the run to finish (0 = wait indefinitely)")
 	cmd.Flags().StringVar(&apiVersion, "api-version", "", apiVersionUsage)
 	cmd.Flags().StringVar(&commit, "commit", "", "run the test classes (@IsTest) a git commit added or modified (vs its first parent)")
 	cmd.AddCommand(newTestReportCmd())
+	cmd.AddCommand(newTestListCmd())
 	cmd.MarkFlagsMutuallyExclusive("class-names", "test-level", "changed", "commit")
 	addTargetOrgFlag(cmd)
 	return cmd
@@ -264,7 +278,7 @@ type testOutput struct {
 	OrgWideCoverage *float64                  `json:"orgWideCoverage,omitempty"`
 }
 
-func runTests(ctx context.Context, req sfapi.ApexTestRequest, apiVersion string, rep testReport, asJSON, dryRun bool, wait time.Duration) error {
+func runTests(ctx context.Context, req sfapi.ApexTestRequest, apiVersion string, rep testReport, asJSON, dryRun, async bool, wait time.Duration) error {
 	org, err := auth.Resolve(targetOrg)
 	if err != nil {
 		return err
@@ -308,9 +322,28 @@ func runTests(ctx context.Context, req sfapi.ApexTestRequest, apiVersion string,
 	if dryRun {
 		return nil
 	}
+	if async {
+		id, err := client.EnqueueApexTests(ctx, req)
+		if err != nil {
+			return err
+		}
+		if asJSON {
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetIndent("", "  ")
+			return enc.Encode(map[string]string{"testRunId": id})
+		}
+		hint := "sff test report " + id
+		if targetOrg != "" {
+			hint += " -o " + targetOrg
+		}
+		fmt.Printf("Test run queued in %s.\nTest Run Id: %s\nView the results with: %s\n", org.Username, id, hint)
+		return nil
+	}
 
 	prog := progress.Start("running tests")
+	var runID string
 	hooks := &sfapi.ApexTestHooks{
+		Enqueued: func(id string) { runID = id },
 		Progress: func(state string) { prog.Update("running tests — " + state) },
 	}
 	streamed := !asJSON
@@ -338,7 +371,11 @@ func runTests(ctx context.Context, req sfapi.ApexTestRequest, apiVersion string,
 	prog.Stop()
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
-			return fmt.Errorf("timed out after %s; the test run may still be going in %s", fmtDuration(wait), org.Username)
+			msg := fmt.Sprintf("timed out after %s; the test run may still be going in %s", fmtDuration(wait), org.Username)
+			if runID != "" {
+				msg += fmt.Sprintf("\nTest Run Id: %s — view the results with: sff test report %s", runID, runID)
+			}
+			return errors.New(msg)
 		}
 		return err
 	}
@@ -387,19 +424,24 @@ func emitTestOutput(out testOutput, rep testReport, org *auth.Org, asJSON bool) 
 func newTestReportCmd() *cobra.Command {
 	var runID, apiVersion string
 	var coverage, detailed, concise, asJSON bool
+	var f testListFlags
 	cmd := &cobra.Command{
 		Use:   "report [test-run-id]",
 		Short: "Show the results of a past Apex test run by its Test Run Id",
 		Long: "Print the report of an earlier test run (the \"Test Run Id\" from `sff test`, a\n" +
 			"707… AsyncApexJob Id) in the same tables as `sff test`, like sf apex get test.\n" +
 			"-c/--code-coverage adds coverage, --detailed-coverage per-test coverage,\n" +
-			"--concise keeps only failures and the summary. Exits 1 if any test failed.\n\n" +
+			"--concise keeps only failures and the summary. Exits 1 if any test failed.\n" +
+			"With no Id in an interactive terminal, pick the run from a list of recent test\n" +
+			"runs (filters as in `sff test list`); the report is printed on Enter.\n\n" +
 			"Note: coverage is read from the org's current ApexCodeCoverage data, which later\n" +
 			"test runs overwrite, so it may not match what that run produced.",
 		Example: `  sff test report 707G500001dI7V4
   sff test report -i 707G500001dI7V4 -c
   sff test report 707G500001dI7V4 -c --detailed-coverage
-  sff test report 707G500001dI7V4 --concise --json`,
+  sff test report 707G500001dI7V4 --concise --json
+  sff test report                  # choose from recent runs
+  sff test report --mine --since 1d -c`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 1 {
@@ -408,16 +450,43 @@ func newTestReportCmd() *cobra.Command {
 				}
 				runID = args[0]
 			}
-			if runID == "" {
-				return fmt.Errorf("specify a Test Run Id (argument or -i)")
-			}
 			if detailed && !coverage {
 				return fmt.Errorf("--detailed-coverage requires -c/--code-coverage")
 			}
-			return runTestReport(cmd.Context(), runID, apiVersion, testReport{Coverage: coverage, Detailed: detailed, Concise: concise}, asJSON)
+			org, err := auth.Resolve(targetOrg)
+			if err != nil {
+				return err
+			}
+			ctx := cmd.Context()
+			if runID == "" {
+				if !term.IsTerminal(int(os.Stdin.Fd())) || !term.IsTerminal(int(os.Stderr.Fd())) {
+					return fmt.Errorf("specify a Test Run Id (argument or -i; see `sff test list`), or run in a terminal to pick one")
+				}
+				runs, err := f.fetch(ctx, org, apiVersion)
+				if err != nil {
+					return err
+				}
+				if len(runs) == 0 {
+					return fmt.Errorf("no test runs found")
+				}
+				rows := make([]string, len(runs))
+				for i, r := range runs {
+					rows[i] = testRunRow(r)
+				}
+				i, err := pickRow("Pick a test run to report on — "+org.Username, testRunHeader, rows)
+				if err == errPickCancelled {
+					return nil
+				}
+				if err != nil {
+					return err
+				}
+				runID = runs[i].JobID
+			}
+			return runTestReport(ctx, org, runID, apiVersion, testReport{Coverage: coverage, Detailed: detailed, Concise: concise}, asJSON)
 		},
 	}
 	cmd.Flags().StringVarP(&runID, "test-run-id", "i", "", "Test Run Id (707…)")
+	addTestListFlags(cmd, &f, 30)
 	cmd.Flags().BoolVarP(&coverage, "code-coverage", "c", false, "report code coverage of the classes the tests exercised")
 	cmd.Flags().BoolVar(&detailed, "detailed-coverage", false, "with -c: also show, per test method, the coverage it achieved on each class")
 	cmd.Flags().BoolVar(&concise, "concise", false, "print only failing tests (and the summary)")
@@ -427,11 +496,7 @@ func newTestReportCmd() *cobra.Command {
 	return cmd
 }
 
-func runTestReport(ctx context.Context, runID, apiVersion string, rep testReport, asJSON bool) error {
-	org, err := auth.Resolve(targetOrg)
-	if err != nil {
-		return err
-	}
+func runTestReport(ctx context.Context, org *auth.Org, runID, apiVersion string, rep testReport, asJSON bool) error {
 	apiVersion = resolveAPIVersion(ctx, apiVersion, "", org)
 	client := sfapi.New(org)
 	if v := strings.TrimPrefix(apiVersion, "v"); v != "" {
@@ -578,4 +643,106 @@ func printTestRun(w io.Writer, out testOutput, rep testReport, org *auth.Org, wi
 		rows = append(rows, []string{"Org Wide Coverage", fmt.Sprintf("%d%%", int(*out.OrgWideCoverage+0.5))})
 	}
 	printTable(w, "Test Summary", []string{"NAME", "VALUE"}, rows, width)
+}
+
+// testListFlags are the filters shared by `test list` and the interactive
+// picker of `test report`.
+type testListFlags struct {
+	limit                int
+	status, since, until string
+	mine                 bool
+}
+
+func addTestListFlags(cmd *cobra.Command, f *testListFlags, defLimit int) {
+	cmd.Flags().IntVarP(&f.limit, "limit", "n", defLimit, "max test runs to list (newest first)")
+	cmd.Flags().StringVar(&f.status, "status", "", "only runs with this status: Completed, Processing, Queued, Failed, Aborted…")
+	cmd.Flags().StringVar(&f.since, "since", "", "only runs started since: 30m, 2h, 3d, 1w, today, yesterday or a date (2026-11-01)")
+	cmd.Flags().StringVar(&f.until, "until", "", "only runs started up to this time (same formats as --since)")
+	cmd.Flags().BoolVar(&f.mine, "mine", false, "only runs started by the target org's user")
+}
+
+// fetch lists the test runs matching the flags.
+func (f *testListFlags) fetch(ctx context.Context, org *auth.Org, apiVersion string) ([]sfapi.ApexTestRunSummary, error) {
+	o := sfapi.ApexTestRunListOptions{Limit: f.limit, Status: f.status}
+	now := time.Now()
+	var err error
+	if f.since != "" {
+		if o.Since, err = parseWhen(f.since, now); err != nil {
+			return nil, fmt.Errorf("--since: %w", err)
+		}
+	}
+	if f.until != "" {
+		if o.Until, err = parseWhen(f.until, now); err != nil {
+			return nil, fmt.Errorf("--until: %w", err)
+		}
+	}
+	if f.mine {
+		o.Username = org.Username
+	}
+	client := sfapi.New(org)
+	if v := strings.TrimPrefix(resolveAPIVersion(ctx, apiVersion, "", org), "v"); v != "" {
+		client.APIVersion = "v" + v
+	}
+	return client.ListApexTestRuns(ctx, o)
+}
+
+const testRunHeader = "ID                 STATUS      STARTED           TOOK    BY                     CLASSES  METHODS (failed)"
+
+func testRunRow(r sfapi.ApexTestRunSummary) string {
+	started, took := "-", "-"
+	if !r.Started.IsZero() {
+		started = r.Started.Local().Format("2006-01-02 15:04")
+	}
+	if r.TestTimeMs > 0 {
+		took = (time.Duration(r.TestTimeMs) * time.Millisecond).Round(time.Second).String()
+	} else if !r.Started.IsZero() && !r.Ended.IsZero() {
+		took = r.Ended.Sub(r.Started).Round(time.Second).String()
+	}
+	return fmt.Sprintf("%-18s %-11s %-17s %-7s %-22s %-8s %d/%d (%d)", r.JobID, r.Status, started, took, r.User,
+		fmt.Sprintf("%d/%d", r.ClassesCompleted, r.ClassesEnqueued), r.MethodsCompleted, r.MethodsEnqueued, r.MethodsFailed)
+}
+
+func newTestListCmd() *cobra.Command {
+	var f testListFlags
+	var apiVersion string
+	var asJSON bool
+	cmd := &cobra.Command{
+		Use:   "list",
+		Short: "List recent Apex test runs",
+		Long: "List the org's recent Apex test runs (ApexTestRunResult), newest first. Use the\n" +
+			"Id with `sff test report <id>` to see the per-method results.",
+		Example: `  sff test list
+  sff test list --mine --since 1d
+  sff test list --status Failed -n 50 -o pr-dev`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			org, err := auth.Resolve(targetOrg)
+			if err != nil {
+				return err
+			}
+			runs, err := f.fetch(cmd.Context(), org, apiVersion)
+			if err != nil {
+				return err
+			}
+			if asJSON {
+				enc := json.NewEncoder(os.Stdout)
+				enc.SetIndent("", "  ")
+				return enc.Encode(runs)
+			}
+			if len(runs) == 0 {
+				fmt.Println("No test runs found.")
+				return nil
+			}
+			fmt.Println(testRunHeader)
+			for _, r := range runs {
+				fmt.Println(testRunRow(r))
+			}
+			return nil
+		},
+	}
+	addTargetOrgFlag(cmd)
+	addTestListFlags(cmd, &f, 20)
+	cmd.Flags().StringVar(&apiVersion, "api-version", "", apiVersionUsage)
+	cmd.Flags().BoolVar(&asJSON, "json", false, "output JSON")
+	return cmd
 }

@@ -80,6 +80,8 @@ type ApexTestRun struct {
 
 // ApexTestHooks are optional callbacks fired while a test run progresses.
 type ApexTestHooks struct {
+	// Enqueued is called once with the Test Run Id right after the run is queued.
+	Enqueued func(jobID string)
 	// Progress receives short status strings ("2/6 class(es) done").
 	Progress func(state string)
 	// Queued is called once with the class names of the queued run, as soon as
@@ -90,6 +92,28 @@ type ApexTestHooks struct {
 	ClassDone func(className string, tests []ApexTestOutcome)
 }
 
+// EnqueueApexTests queues the tests via the Tooling API (runTestsAsynchronous)
+// and returns the Test Run Id (the 707… AsyncApexJob Id) without waiting.
+func (c *Client) EnqueueApexTests(ctx context.Context, req ApexTestRequest) (string, error) {
+	body, err := json.Marshal(req)
+	if err != nil {
+		return "", err
+	}
+	path := fmt.Sprintf("/services/data/%s/tooling/runTestsAsynchronous", c.APIVersion)
+	status, resp, err := c.requestJSON(ctx, "POST", path, body)
+	if err != nil {
+		return "", err
+	}
+	if status >= 300 {
+		return "", toolingError(status, resp)
+	}
+	var jobID string
+	if err := json.Unmarshal(resp, &jobID); err != nil || jobID == "" {
+		return "", fmt.Errorf("unexpected runTestsAsynchronous response: %s", strings.TrimSpace(string(resp)))
+	}
+	return jobID, nil
+}
+
 // RunApexTests enqueues tests via the Tooling API (runTestsAsynchronous), polls
 // until every queue item is finished, and returns the per-method outcomes.
 // hooks may be nil; its callbacks run on the calling goroutine.
@@ -98,23 +122,14 @@ func (c *Client) RunApexTests(ctx context.Context, req ApexTestRequest, hooks *A
 		hooks = &ApexTestHooks{}
 	}
 	start := time.Now()
-	body, err := json.Marshal(req)
+	jobID, err := c.EnqueueApexTests(ctx, req)
 	if err != nil {
 		return nil, err
-	}
-	path := fmt.Sprintf("/services/data/%s/tooling/runTestsAsynchronous", c.APIVersion)
-	status, resp, err := c.requestJSON(ctx, "POST", path, body)
-	if err != nil {
-		return nil, err
-	}
-	if status >= 300 {
-		return nil, toolingError(status, resp)
-	}
-	var jobID string
-	if err := json.Unmarshal(resp, &jobID); err != nil || jobID == "" {
-		return nil, fmt.Errorf("unexpected runTestsAsynchronous response: %s", strings.TrimSpace(string(resp)))
 	}
 
+	if hooks.Enqueued != nil {
+		hooks.Enqueued(jobID)
+	}
 	run := &ApexTestRun{JobID: jobID}
 	handled := map[string]bool{} // queue item ids already reported
 	queued := false
