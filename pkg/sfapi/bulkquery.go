@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -32,6 +33,10 @@ type BulkQueryOptions struct {
 	// Concurrency is how many result chunks are downloaded in parallel via
 	// resultPages (default DefaultBatchConcurrency; 1 = sequential).
 	Concurrency int
+	// MaxOffline is how long WaitBulkQuery and DownloadBulkQuery keep retrying
+	// transient failures (network errors, 429/5xx) with backoff before giving up
+	// with ErrBulkOffline. 0 = no retries (fail on the first error).
+	MaxOffline time.Duration
 	// OnStatus is called after each status poll.
 	OnStatus func(BulkQueryStatus)
 	// OnChunk is called after each result chunk is written, with the running
@@ -42,86 +47,33 @@ type BulkQueryOptions struct {
 // BulkQuery runs soql as a Bulk API 2.0 query job and streams the CSV result to
 // w (one header line, then rows). The job is created, polled until JobComplete
 // and its result locators are walked chunk by chunk, so memory stays flat. If
-// ctx is cancelled or an error occurs mid-way the job is aborted server-side.
-// It returns the number of data rows written.
+// ctx is cancelled or an error occurs mid-way the job is aborted server-side
+// (callers that want the job to outlive the call use StartBulkQuery,
+// WaitBulkQuery and DownloadBulkQuery instead). It returns the number of data
+// rows written.
 func (c *Client) BulkQuery(ctx context.Context, soql string, w io.Writer, opts BulkQueryOptions) (int64, error) {
-	if opts.PollInterval <= 0 {
-		opts.PollInterval = 2 * time.Second
-	}
-	base := fmt.Sprintf("/services/data/%s/jobs/query", c.APIVersion)
-
-	operation := "query"
-	if c.AllRows {
-		operation = "queryAll" // include soft-deleted and archived records
-	}
-	body, _ := json.Marshal(map[string]string{
-		"operation":   operation,
-		"query":       soql,
-		"contentType": "CSV",
-		"lineEnding":  "LF",
-	})
-	status, data, err := c.requestJSON(ctx, http.MethodPost, base, body)
+	job, err := c.StartBulkQuery(ctx, soql)
 	if err != nil {
 		return 0, err
 	}
-	if status/100 != 2 {
-		return 0, apiError(status, data)
-	}
-	var job BulkQueryStatus
-	if err := json.Unmarshal(data, &job); err != nil {
-		return 0, fmt.Errorf("decode bulk job: %w", err)
-	}
-
-	done := false
+	ok := false
 	defer func() {
-		if !done {
+		if !ok {
 			// Best effort, on a fresh context: ctx may already be cancelled.
 			actx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
-			_, _, _ = c.requestJSON(actx, http.MethodPatch, base+"/"+job.ID, []byte(`{"state":"Aborted"}`))
+			_ = c.AbortBulkQuery(actx, job.ID)
 		}
 	}()
-
-	// Poll until the job finishes.
-	for {
-		status, data, err = c.requestJSON(ctx, http.MethodGet, base+"/"+job.ID, nil)
-		if err != nil {
-			return 0, err
+	if _, err := c.WaitBulkQuery(ctx, job.ID, opts); err != nil {
+		var je *BulkJobError
+		if errors.As(err, &je) {
+			ok = true // already terminal on the server: nothing to abort
 		}
-		if status/100 != 2 {
-			return 0, apiError(status, data)
-		}
-		if err := json.Unmarshal(data, &job); err != nil {
-			return 0, fmt.Errorf("decode bulk job: %w", err)
-		}
-		if opts.OnStatus != nil {
-			opts.OnStatus(job)
-		}
-		switch job.State {
-		case "JobComplete":
-		case "Failed", "Aborted":
-			done = true
-			return 0, fmt.Errorf("bulk query job %s %s: %s", job.ID, strings.ToLower(job.State), job.ErrorMessage)
-		default:
-			select {
-			case <-ctx.Done():
-				return 0, ctx.Err()
-			case <-time.After(opts.PollInterval):
-			}
-			continue
-		}
-		break
-	}
-	done = true
-
-	links, err := c.bulkResultLinks(ctx, base, job.ID)
-	if err != nil {
 		return 0, err
 	}
-	if links == nil || opts.Concurrency == 1 {
-		return c.bulkWalkLocators(ctx, base, job.ID, w, opts)
-	}
-	return c.bulkDownloadParallel(ctx, links, w, opts)
+	ok = true // a finished job is not aborted, whatever happens while downloading
+	return c.DownloadBulkQuery(ctx, job.ID, w, opts)
 }
 
 // bulkResultLinks lists the result chunk links of a completed job through
@@ -140,7 +92,7 @@ func (c *Client) bulkResultLinks(ctx context.Context, base, jobID string) ([]str
 			return nil, nil
 		}
 		if status/100 != 2 {
-			return nil, apiError(status, data)
+			return nil, statusError(status, data)
 		}
 		var page struct {
 			Done           bool    `json:"done"`
@@ -214,7 +166,15 @@ func (c *Client) bulkDownloadParallel(ctx context.Context, links []string, w io.
 				return
 			}
 			go func(i int, link string) {
-				f, err := c.bulkChunkToFile(ctx, link)
+				var f chunkFile
+				err := retryTransient(ctx, opts, func() error {
+					if f.path != "" {
+						os.Remove(f.path)
+					}
+					var err error
+					f, err = c.bulkChunkToFile(ctx, link)
+					return err
+				})
 				f.held = true
 				if err != nil {
 					f.err = err
@@ -262,7 +222,7 @@ func (c *Client) bulkChunkToFile(ctx context.Context, link string) (chunkFile, e
 	defer resp.Body.Close()
 	if resp.StatusCode/100 != 2 {
 		b, _ := io.ReadAll(resp.Body)
-		return chunkFile{}, apiError(resp.StatusCode, b)
+		return chunkFile{}, statusError(resp.StatusCode, b)
 	}
 	tmp, err := os.CreateTemp("", "sff-bulk-*.csv")
 	if err != nil {
