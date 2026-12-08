@@ -92,3 +92,14 @@ func TestPrintDeployReport(t *testing.T) {
 		}
 	}
 }
+
+func TestPrintDeployFailuresStackTrace(t *testing.T) {
+	var b strings.Builder
+	printDeployFailures(&b, &mdapi.DeployResult{
+		TestFailures: []mdapi.TestFailure{{Name: "T", MethodName: "m", Message: "bad", StackTrace: "Class.T.m: line 546, column 1\nClass.U.n: line 2, column 1"}},
+	})
+	want := "  test T.m — bad\n    Class.T.m: line 546, column 1\n    Class.U.n: line 2, column 1\n"
+	if got := b.String(); got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

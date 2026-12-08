@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"sort"
@@ -256,7 +257,7 @@ func deployWithProgress(ctx context.Context, client *mdapi.Client, org *auth.Org
 			fmt.Fprintf(os.Stderr, "timed out after %s; deploy %s is still running in %s\n", fmtDuration(wait), id, org.Username)
 			return res, &ExitError{Code: 1}
 		}
-		printDeployFailures(res)
+		printDeployFailures(os.Stderr, res)
 		return res, &ExitError{Code: 1}
 	}
 	return res, nil
@@ -324,13 +325,13 @@ func recomposeSelection(sel deploySelection, version string, catalog *mdapi.Desc
 	return source.RecomposeMembers(proj, pkg, version, catalog)
 }
 
-// printDeployFailures writes component and test failures to stderr.
-func printDeployFailures(res *mdapi.DeployResult) {
+// printDeployFailures writes component and test failures (with stack traces) to w.
+func printDeployFailures(w io.Writer, res *mdapi.DeployResult) {
 	if res == nil {
 		return
 	}
 	if res.ErrorMessage != "" {
-		fmt.Fprintln(os.Stderr, "error:", res.ErrorMessage)
+		fmt.Fprintln(w, "error:", res.ErrorMessage)
 	}
 	failures := append([]mdapi.ComponentMessage(nil), res.ComponentFailures...)
 	sort.Slice(failures, func(i, j int) bool { return failures[i].FullName < failures[j].FullName })
@@ -342,10 +343,15 @@ func printDeployFailures(res *mdapi.DeployResult) {
 		if f.LineNumber > 0 {
 			loc = fmt.Sprintf("%s (line %d)", loc, f.LineNumber)
 		}
-		fmt.Fprintf(os.Stderr, "  %s — %s\n", loc, f.Problem)
+		fmt.Fprintf(w, "  %s — %s\n", loc, f.Problem)
 	}
 	for _, t := range res.TestFailures {
-		fmt.Fprintf(os.Stderr, "  test %s.%s — %s\n", t.Name, t.MethodName, t.Message)
+		fmt.Fprintf(w, "  test %s.%s — %s\n", t.Name, t.MethodName, t.Message)
+		if tr := strings.TrimSpace(t.StackTrace); tr != "" {
+			for _, ln := range strings.Split(tr, "\n") {
+				fmt.Fprintf(w, "    %s\n", strings.TrimSpace(ln))
+			}
+		}
 	}
 }
 
