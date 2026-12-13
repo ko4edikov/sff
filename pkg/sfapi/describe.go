@@ -54,6 +54,15 @@ type ChildRelationship struct {
 	RelationshipName string `json:"relationshipName"`
 }
 
+// RecordTypeInfo is one record type of an object, including the master one.
+type RecordTypeInfo struct {
+	RecordTypeID  string `json:"recordTypeId"`
+	Name          string `json:"name"`
+	DeveloperName string `json:"developerName"`
+	Active        bool   `json:"active"`
+	Master        bool   `json:"master"`
+}
+
 // SObjectDescribe is the describe result for one object.
 type SObjectDescribe struct {
 	Name               string              `json:"name"`
@@ -64,6 +73,7 @@ type SObjectDescribe struct {
 	Updateable         bool                `json:"updateable"`
 	Fields             []FieldDescribe     `json:"fields"`
 	ChildRelationships []ChildRelationship `json:"childRelationships"`
+	RecordTypeInfos    []RecordTypeInfo    `json:"recordTypeInfos"`
 }
 
 // DescribeGlobal lists every object in the org. When tooling is true it lists
