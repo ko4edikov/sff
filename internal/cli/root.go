@@ -57,6 +57,7 @@ func newRootCmd(version string) *cobra.Command {
 	}
 	root.AddCommand(newQueryCmd())
 	root.AddCommand(newOrgCmd())
+	root.AddCommand(newWhoisCmd())
 	root.AddCommand(newRetrieveCmd())
 	root.AddCommand(newMetadataCmd())
 	root.AddCommand(newDeployCmd())

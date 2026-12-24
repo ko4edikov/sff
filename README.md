@@ -87,6 +87,8 @@ sff org open                 # open the default org in your browser
 sff org open pr-dev          # open a specific org (alias, username, or -o)
 sff org open -p lightning/setup/SetupOneHome/home   # land on a specific page
 sff org open --url-only      # print the frontdoor login URL instead of opening
+sff whois 005000000000001/00D000000000001   # which org and user is this?
+pbpaste | sff whois      # pick the IDs out of a copied Apex exception email
 ```
 
 `sff org list` reads the auth files directly (no token decryption, no network),
@@ -94,6 +96,11 @@ so it's instant; it skips sf's `*.sandbox.json` tracking stubs.
 
 `sff org open` refreshes the access token and opens a logged-in browser session
 via `frontdoor.jsp` (analog of `sf org open`); `--url-only` prints the URL.
+
+`sff whois` matches an org ID (`00D…`, 15 or 18 characters) to your stored
+connections without network access, and looks up a user ID (`005…`) in that org.
+A user ID on its own is looked up in the default org, or the one given with `-o`.
+It exits 1 if any ID can't be resolved; `--json` is supported.
 
 `sff org list metadata-types` calls the Metadata API `describeMetadata` (analog
 of `sf org list metadata-types`) and prints each type's `directoryName`,
