@@ -1,6 +1,6 @@
 # Install the latest sff binary from GitHub Releases (Windows).
 #
-#   irm https://raw.githubusercontent.com/ko4edikov/sff/master/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/illiakochedykov/sff/master/install.ps1 | iex
 #
 # Overrides via env:
 #   $env:SFF_VERSION = 'v0.2.0'           pin a version (default: latest release)
@@ -8,7 +8,7 @@
 
 $ErrorActionPreference = 'Stop'
 
-$repo = 'ko4edikov/sff'
+$repo = 'illiakochedykov/sff'
 $bin = 'sff'
 
 $arch = switch ($env:PROCESSOR_ARCHITECTURE) {

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ko4edikov/sff/pkg/mdapi"
+	"github.com/illiakochedykov/sff/pkg/mdapi"
 )
 
 // BuildPlacementIndex walks every directory in dirs once and maps each existing

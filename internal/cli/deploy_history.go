@@ -14,9 +14,9 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/ko4edikov/sff/pkg/auth"
-	"github.com/ko4edikov/sff/pkg/mdapi"
-	"github.com/ko4edikov/sff/pkg/sfapi"
+	"github.com/illiakochedykov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/mdapi"
+	"github.com/illiakochedykov/sff/pkg/sfapi"
 )
 
 // deployListFlags are the filters shared by `deploy list` and the interactive

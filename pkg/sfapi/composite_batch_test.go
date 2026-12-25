@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/ko4edikov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/auth"
 )
 
 // pageJSON renders a query page covering records [start, start+pageSize) of a

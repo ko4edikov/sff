@@ -11,8 +11,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/ko4edikov/sff/pkg/auth"
-	"github.com/ko4edikov/sff/pkg/sfapi"
+	"github.com/illiakochedykov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/sfapi"
 )
 
 // Client issues Metadata API SOAP calls against a single org.

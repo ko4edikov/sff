@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/ko4edikov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/auth"
 )
 
 func TestLatestAPIVersion(t *testing.T) {

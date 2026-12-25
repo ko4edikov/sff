@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ko4edikov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/auth"
 )
 
 func testClientFor(srv *httptest.Server) *Client {

@@ -16,9 +16,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/ko4edikov/sff/pkg/auth"
-	"github.com/ko4edikov/sff/pkg/mdapi"
-	"github.com/ko4edikov/sff/pkg/sfapi"
+	"github.com/illiakochedykov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/mdapi"
+	"github.com/illiakochedykov/sff/pkg/sfapi"
 )
 
 // modFilter narrows a metadata selection by who changed it and when. It is

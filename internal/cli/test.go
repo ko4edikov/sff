@@ -15,10 +15,10 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/ko4edikov/sff/pkg/auth"
-	"github.com/ko4edikov/sff/pkg/gitchange"
-	"github.com/ko4edikov/sff/pkg/progress"
-	"github.com/ko4edikov/sff/pkg/sfapi"
+	"github.com/illiakochedykov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/gitchange"
+	"github.com/illiakochedykov/sff/pkg/progress"
+	"github.com/illiakochedykov/sff/pkg/sfapi"
 )
 
 func newTestCmd() *cobra.Command {

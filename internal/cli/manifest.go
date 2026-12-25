@@ -9,9 +9,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/ko4edikov/sff/pkg/mdapi"
-	"github.com/ko4edikov/sff/pkg/project"
-	"github.com/ko4edikov/sff/pkg/sfapi"
+	"github.com/illiakochedykov/sff/pkg/mdapi"
+	"github.com/illiakochedykov/sff/pkg/project"
+	"github.com/illiakochedykov/sff/pkg/sfapi"
 )
 
 func newManifestCmd() *cobra.Command {

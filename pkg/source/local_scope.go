@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ko4edikov/sff/pkg/mdapi"
+	"github.com/illiakochedykov/sff/pkg/mdapi"
 )
 
 // LocalScope scans dirs (a project's package directories) and returns the

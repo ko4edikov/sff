@@ -7,7 +7,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/ko4edikov/sff/pkg/mdapi"
+	"github.com/illiakochedykov/sff/pkg/mdapi"
 )
 
 // deployRow is one line of the post-deploy table.

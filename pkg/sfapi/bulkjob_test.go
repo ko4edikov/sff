@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ko4edikov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/auth"
 )
 
 // jobServer is a scriptable Bulk API 2.0 query job endpoint.

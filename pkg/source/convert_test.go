@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ko4edikov/sff/pkg/project"
+	"github.com/illiakochedykov/sff/pkg/project"
 )
 
 // buildRetrieveZip builds an in-memory metadata-format retrieve zip (like the

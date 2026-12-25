@@ -24,13 +24,13 @@ on read commands.
 **With Go** (any platform):
 
 ```sh
-go install github.com/ko4edikov/sff@latest   # → ~/go/bin/sff
+go install github.com/illiakochedykov/sff@latest   # → ~/go/bin/sff
 ```
 
 **Without Go** — install script (Linux/macOS), grabs the prebuilt binary:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ko4edikov/sff/master/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/illiakochedykov/sff/master/install.sh | sh
 ```
 
 **Windows** — PowerShell install script (installs to `%LOCALAPPDATA%\sff` and
@@ -38,11 +38,11 @@ adds it to your user `PATH`; `SFF_VERSION`/`SFF_INSTALL_DIR` env overrides work
 the same as on Linux/macOS):
 
 ```powershell
-irm https://raw.githubusercontent.com/ko4edikov/sff/master/install.ps1 | iex
+irm https://raw.githubusercontent.com/illiakochedykov/sff/master/install.ps1 | iex
 ```
 
 **Manual** — download the archive for your OS/arch from the
-[Releases](https://github.com/ko4edikov/sff/releases) page (Windows ships a
+[Releases](https://github.com/illiakochedykov/sff/releases) page (Windows ships a
 `.zip`), unpack, and put `sff` on your `PATH`.
 
 **Update** — `sff update` downloads the latest release, verifies its checksum and
@@ -463,7 +463,7 @@ HTTP service, or a one-off script on top of the same credential handling and
 API clients:
 
 ```sh
-go get github.com/ko4edikov/sff/pkg/sfapi
+go get github.com/illiakochedykov/sff/pkg/sfapi
 ```
 
 | Package | What it gives you |
@@ -485,8 +485,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/ko4edikov/sff/pkg/auth"
-	"github.com/ko4edikov/sff/pkg/sfapi"
+	"github.com/illiakochedykov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/sfapi"
 )
 
 func main() {

@@ -7,8 +7,8 @@ import (
 
 	"os"
 
-	"github.com/ko4edikov/sff/pkg/auth"
-	"github.com/ko4edikov/sff/pkg/mdapi"
+	"github.com/illiakochedykov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/mdapi"
 )
 
 // TestFastListMatchesListMetadata compares the SOQL fast path with listMetadata

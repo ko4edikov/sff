@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ko4edikov/sff/pkg/mdapi"
-	"github.com/ko4edikov/sff/pkg/project"
+	"github.com/illiakochedykov/sff/pkg/mdapi"
+	"github.com/illiakochedykov/sff/pkg/project"
 )
 
 // setupProject lays out a minimal sfdx project with a decomposed object and a

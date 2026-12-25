@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ko4edikov/sff/pkg/mdapi"
+	"github.com/illiakochedykov/sff/pkg/mdapi"
 )
 
 func TestParseWhen(t *testing.T) {

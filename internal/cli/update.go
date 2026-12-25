@@ -8,10 +8,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/ko4edikov/sff/pkg/selfupdate"
+	"github.com/illiakochedykov/sff/pkg/selfupdate"
 )
 
-const releaseRepo = "ko4edikov/sff"
+const releaseRepo = "illiakochedykov/sff"
 
 // newUpdateCmd builds `sff update`, which replaces the running binary with the
 // latest (or a pinned) GitHub release.

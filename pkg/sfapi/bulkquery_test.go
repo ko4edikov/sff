@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ko4edikov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/auth"
 )
 
 // bulkServer serves a completed job with `chunks` result chunks (3 rows each)

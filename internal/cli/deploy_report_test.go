@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ko4edikov/sff/pkg/auth"
-	"github.com/ko4edikov/sff/pkg/mdapi"
+	"github.com/illiakochedykov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/mdapi"
 )
 
 func TestPrintDeploySuccesses(t *testing.T) {

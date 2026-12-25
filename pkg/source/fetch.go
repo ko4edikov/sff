@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ko4edikov/sff/pkg/mdapi"
-	"github.com/ko4edikov/sff/pkg/project"
-	"github.com/ko4edikov/sff/pkg/sfapi"
+	"github.com/illiakochedykov/sff/pkg/mdapi"
+	"github.com/illiakochedykov/sff/pkg/project"
+	"github.com/illiakochedykov/sff/pkg/sfapi"
 )
 
 // RemoteFile is one file's source as it exists in the org. Rel is empty for a

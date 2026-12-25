@@ -18,12 +18,12 @@ import (
 	"github.com/pmezard/go-difflib/difflib"
 	"github.com/spf13/cobra"
 
-	"github.com/ko4edikov/sff/pkg/auth"
-	"github.com/ko4edikov/sff/pkg/mdapi"
-	"github.com/ko4edikov/sff/pkg/progress"
-	"github.com/ko4edikov/sff/pkg/project"
-	"github.com/ko4edikov/sff/pkg/sfapi"
-	"github.com/ko4edikov/sff/pkg/source"
+	"github.com/illiakochedykov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/mdapi"
+	"github.com/illiakochedykov/sff/pkg/progress"
+	"github.com/illiakochedykov/sff/pkg/project"
+	"github.com/illiakochedykov/sff/pkg/sfapi"
+	"github.com/illiakochedykov/sff/pkg/source"
 )
 
 func newDiffCmd() *cobra.Command {

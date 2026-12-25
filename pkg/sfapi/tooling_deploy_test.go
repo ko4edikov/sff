@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ko4edikov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/auth"
 )
 
 // compositeSubReq is the test-side view of one Tooling composite subrequest.

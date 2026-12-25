@@ -1,4 +1,4 @@
-module github.com/ko4edikov/sff
+module github.com/illiakochedykov/sff
 
 go 1.26.4
 

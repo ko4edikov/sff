@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install the latest sff binary from GitHub Releases (Linux/macOS).
 #
-#   curl -fsSL https://raw.githubusercontent.com/ko4edikov/sff/master/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/illiakochedykov/sff/master/install.sh | sh
 #
 # Overrides via env:
 #   SFF_VERSION=v0.2.0          pin a version (default: latest release)
@@ -9,7 +9,7 @@
 #                               writable, else ~/.local/bin)
 set -eu
 
-REPO="ko4edikov/sff"
+REPO="illiakochedykov/sff"
 BIN="sff"
 
 os=$(uname -s | tr '[:upper:]' '[:lower:]')

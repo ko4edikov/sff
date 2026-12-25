@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ko4edikov/sff/pkg/auth"
-	"github.com/ko4edikov/sff/pkg/progress"
-	"github.com/ko4edikov/sff/pkg/sfapi"
+	"github.com/illiakochedykov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/progress"
+	"github.com/illiakochedykov/sff/pkg/sfapi"
 )
 
 // recordSink receives query pages in record order and writes them out

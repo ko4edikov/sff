@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ko4edikov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/auth"
 )
 
 func TestParseWhois(t *testing.T) {

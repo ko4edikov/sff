@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/ko4edikov/sff/internal/cli"
+	"github.com/illiakochedykov/sff/internal/cli"
 )
 
 // version, commit, and date are overridden at build time via -ldflags

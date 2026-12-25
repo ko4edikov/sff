@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ko4edikov/sff/pkg/auth"
-	"github.com/ko4edikov/sff/pkg/sfapi"
+	"github.com/illiakochedykov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/sfapi"
 )
 
 func sampleRun() testOutput {

@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ko4edikov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/auth"
 )
 
 // DefaultAPIVersion is used when none is specified. Salesforce keeps old

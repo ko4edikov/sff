@@ -23,7 +23,7 @@ Node.js/oclif startup cost. It **reuses credentials already stored by the offici
 ## Build / test
 
 - `make build` → `./sff`  ·  `make install` → `$GOBIN`  ·  `make test` · `make vet` · `make fmt`
-- Release: push a `vX.Y.Z` tag (goreleaser). Repo is public at `ko4edikov/sff`.
+- Release: push a `vX.Y.Z` tag (goreleaser). Repo is public at `illiakochedykov/sff`.
 
 ## Conventions
 

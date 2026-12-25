@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ko4edikov/sff/pkg/gitchange"
-	"github.com/ko4edikov/sff/pkg/mdapi"
-	"github.com/ko4edikov/sff/pkg/project"
-	"github.com/ko4edikov/sff/pkg/source"
+	"github.com/illiakochedykov/sff/pkg/gitchange"
+	"github.com/illiakochedykov/sff/pkg/mdapi"
+	"github.com/illiakochedykov/sff/pkg/project"
+	"github.com/illiakochedykov/sff/pkg/source"
 )
 
 // fromGit reports whether the selection is derived from git changes

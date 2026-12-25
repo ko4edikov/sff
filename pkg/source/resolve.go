@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ko4edikov/sff/pkg/project"
+	"github.com/illiakochedykov/sff/pkg/project"
 )
 
 // Kind distinguishes flat metadata from bundle metadata.

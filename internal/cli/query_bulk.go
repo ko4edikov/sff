@@ -16,9 +16,9 @@ import (
 	"github.com/parquet-go/parquet-go"
 	"github.com/parquet-go/parquet-go/compress/zstd"
 
-	"github.com/ko4edikov/sff/pkg/auth"
-	"github.com/ko4edikov/sff/pkg/progress"
-	"github.com/ko4edikov/sff/pkg/sfapi"
+	"github.com/illiakochedykov/sff/pkg/auth"
+	"github.com/illiakochedykov/sff/pkg/progress"
+	"github.com/illiakochedykov/sff/pkg/sfapi"
 )
 
 // runBulkQuery runs soql as a Bulk API 2.0 query job and streams the CSV result
